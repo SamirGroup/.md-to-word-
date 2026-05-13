@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>MD Viewer | Mermaid ER Diagram + Jadvallar + Word Export</title>
+  <!-- Markdown parser (marked) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- Mermaid diagram (ER diagram, flowchart, sequence etc) -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <!-- highlight.js for code highlighting -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <!-- FileSaver.js for .docx export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f6f8fa;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      color: #1f2328;
+      padding: 2rem 1rem;
+    }
+
+    .app-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+      overflow: hidden;
+      border: 1px solid #d0d7de;
+    }
+
+    .toolbar {
+      background: #f6f8fa;
+      border-bottom: 1px solid #d0d7de;
+      padding: 0.8rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: white;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      font-family: inherit;
+      color: #24292f;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      background-color: #f3f4f6;
+      border-color: #8c959f;
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      background-color: #e9ecef;
+      transform: translateY(1px);
+    }
+
+    .file-input-label {
+      background: white;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .file-input-label:hover {
+      background-color: #f3f4f6;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .status {
+      font-size: 0.8rem;
+      color: #57606a;
+      background: #eef2f5;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    /* GitHub markdown uslubi - mukammal jadvallar */
+    .markdown-body {
+      padding: 2rem 2rem 2.5rem;
+      background: white;
+      overflow-x: auto;
+      min-height: 65vh;
+    }
+
+    .markdown-body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+
+    .markdown-body h1, .markdown-body h2 {
+      border-bottom: 1px solid #d0d7de;
+      padding-bottom: 0.3em;
+    }
+
+    .markdown-body pre {
+      background-color: #f6f8fa;
+      border-radius: 6px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+
+    .markdown-body code {
+      background-color: rgba(175,184,193,0.2);
+      padding: 0.2em 0.4em;
+      border-radius: 6px;
+      font-family: 'SF Mono', 'JetBrains Mono', monospace;
+    }
+
+    .markdown-body pre code {
+      background: none;
+      padding: 0;
+    }
+
+    .markdown-body blockquote {
+      border-left: 4px solid #d0d7de;
+      padding-left: 1em;
+      color: #57606a;
+    }
+
+    /* Jadvallar uchun mukammal GitHub uslubi */
+    .markdown-body table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1rem 0;
+      display: table;
+      overflow-x: auto;
+    }
+
+    .markdown-body th, .markdown-body td {
+      border: 1px solid #d0d7de;
+      padding: 8px 13px;
+      text-align: left;
+    }
+
+    .markdown-body th {
+      background-color: #f6f8fa;
+      font-weight: 600;
+    }
+
+    .markdown-body tr:nth-child(even) {
+      background-color: #fcfcfc;
+    }
+
+    /* Mermaid diagramma konteyneri - ER diagramma va boshqalar */
+    .mermaid {
+      background: #ffffff;
+      padding: 1.5rem;
+      margin: 1.5rem 0;
+      text-align: center;
+      border-radius: 12px;
+      border: 1px solid #e1e4e8;
+      overflow-x: auto;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    /* Mermaid SVG o'lchamlari */
+    .mermaid svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .markdown-body img {
+      max-width: 100%;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #6e7781;
+      margin-top: 1.5rem;
+    }
+
+    @media (max-width: 680px) {
+      .markdown-body {
+        padding: 1rem;
+      }
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn-group {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="toolbar">
+    <div class="btn-group">
+      <label class="file-input-label">
+        📂 <span>📁 Yuklash (.md)</span>
+        <input type="file" id="mdFileInput" accept=".md,.markdown,text/markdown">
+      </label>
+      <button id="exportWordBtn">
+        📄 <span>📎 Word (.docx) export</span>
+      </button>
+      <button id="resetDemoBtn">
+        🔄 <span>Namuna (ER diagram) tiklash</span>
+      </button>
+    </div>
+    <div class="status" id="statusMsg">
+      ⚡ Tayyor | Mermaid ER diagram + Jadvallar
+    </div>
+  </div>
+
+  <div id="markdownPreview" class="markdown-body">
+    <div style="text-align: center; padding: 3rem 1rem; color: #6c757d;">
+      ⏳ Yuklanmoqda...
+    </div>
+  </div>
+</div>
+<div class="footer-note">
+  📐 Mermaid ER diagram, flowchart | 📊 Jadvallar to‘liq qo‘llab-quvvatlanadi | 📄 Word export diagramma bilan
+</div>
+
+<script>
+  // ------------------------------
+  // Mermaid konfiguratsiyasi - ER diagramma uchun maxsus
+  // ------------------------------
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    themeVariables: {
+      'background': '#ffffff',
+      'primaryColor': '#116329',
+      'primaryBorderColor': '#1f883d',
+      'primaryTextColor': '#1f2328',
+      'lineColor': '#57606a',
+      'secondaryColor': '#e6f4ea',
+      'tertiaryColor': '#f6f8fa',
+      'fontFamily': 'Segoe UI, Helvetica, Arial, sans-serif',
+      'fontSize': '14px',
+    },
+    er: {
+      entityPadding: 15,
+      layoutDirection: 'TB',
+      minEntityWidth: 100,
+      showCardinality: true,
+    },
+    flowchart: {
+      useMaxWidth: true,
+      htmlLabels: true,
+      curve: 'basis',
+    },
+    sequence: {
+      diagramMarginX: 50,
+      diagramMarginY: 10,
+      actorMargin: 50,
+      width: 150,
+      height: 65,
+      boxMargin: 10,
+      boxTextMargin: 5,
+      noteMargin: 10,
+      messageMargin: 35,
+      mirrorActors: true,
+    },
+    securityLevel: 'loose',
+  });
+
+  // ------------------------------
+  // DOM elementlari
+  // ------------------------------
+  const previewContainer = document.getElementById('markdownPreview');
+  const fileInput = document.getElementById('mdFileInput');
+  const exportBtn = document.getElementById('exportWordBtn');
+  const resetBtn = document.getElementById('resetDemoBtn');
+  const statusSpan = document.getElementById('statusMsg');
+
+  let currentMarkdown = "";
+
+  // ------------------------------
+  // Render markdown + Mermaid diagrammalarni qayta ishlash
+  // ------------------------------
+  async function renderMarkdownWithMermaid(mdText) {
+    if (!mdText || mdText.trim() === "") {
+      previewContainer.innerHTML = `<div style="padding: 2rem; text-align: center; color: #8b949e;">📭 Bo'sh markdown. Yuklash (.md) yoki namuna koʻrish uchun tugmani bosing.</div>`;
+      return;
+    }
+
+    try {
+      // 1. Markdown => HTML (marked synchronous)
+      const rawHtml = marked.parse(mdText, { async: false });
+      previewContainer.innerHTML = rawHtml;
+      
+      // 2. Barcha <pre><code class="language-mermaid"> ... </code></pre> bloklarini topib, ularni mermaid diagramma divlariga aylantiramiz
+      // Mermaid odatda <pre class="mermaid"> original matn </pre> yoki <div class="mermaid"> matn </div> kutiladi.
+      // Bizning markdownda ```mermaid ... ``` bloklari <pre><code class="language-mermaid"> shaklida bo'ladi.
+      const mermaidBlocks = previewContainer.querySelectorAll('pre code.language-mermaid');
+      
+      for (const codeBlock of mermaidBlocks) {
+        const pre = codeBlock.parentElement;
+        const mermaidCode = codeBlock.textContent;
+        // Yaratamiz yangi div mermaid uchun
+        const mermaidDiv = document.createElement('div');
+        mermaidDiv.className = 'mermaid';
+        mermaidDiv.textContent = mermaidCode;
+        // Pre elementini mermaid div bilan almashtirish
+        if (pre && pre.parentNode) {
+          pre.parentNode.replaceChild(mermaidDiv, pre);
+        }
+      }
+      
+      // Qo'shimcha: agar boshqa usulda ```mermaid``` bloklari <code> ichida bo'lmasa, fallback
+      // Barcha .mermaid klassli elementlarni mermaid.render qilamiz
+      const allMermaidDivs = previewContainer.querySelectorAll('.mermaid');
+      if (allMermaidDivs.length > 0) {
+        for (let i = 0; i < allMermaidDivs.length; i++) {
+          const el = allMermaidDivs[i];
+          const code = el.textContent;
+          try {
+            // Mermaidni render qilish
+            const { svg } = await mermaid.render(`mermaid-${Date.now()}-${i}`, code);
+            el.innerHTML = svg;
+          } catch (err) {
+            console.error("Mermaid render xatosi:", err);
+            el.innerHTML = `<div style="color: #cf222e; background: #ffebe9; padding: 0.5rem; border-radius: 6px;">❌ Diagramma render xatosi: ${err.message}</div>`;
+          }
+        }
+      }
+      
+      // 3. highlight kod bloklari (mermaid bo'lmagan boshqa tillar)
+      document.querySelectorAll('#markdownPreview pre code:not(.language-mermaid)').forEach((block) => {
+        hljs.highlightElement(block);
+      });
+      
+    } catch (err) {
+      console.error(err);
+      previewContainer.innerHTML = `<div style="color: #cf222e; background: #ffebe9; padding: 1rem; border-radius: 8px;">❌ Markdown render xatosi: ${err.message}</div>`;
+    }
+  }
+
+  // ------------------------------
+  // Markdown matnini yangilash
+  // ------------------------------
+  async function setMarkdownAndRender(newMarkdown, sourceInfo = "") {
+    currentMarkdown = newMarkdown;
+    await renderMarkdownWithMermaid(currentMarkdown);
+    if (sourceInfo) {
+      statusSpan.innerHTML = `✅ ${sourceInfo} | Mermaid + jadvallar tayyor`;
+    } else {
+      statusSpan.innerHTML = `📄 Yangilandi | ${currentMarkdown.length} belgi`;
+    }
+  }
+
+  // ------------------------------
+  // Faylni o'qish
+  // ------------------------------
+  function loadMarkdownFromFile(file) {
+    if (!file) return;
+    if (!file.name.endsWith('.md') && !file.name.endsWith('.markdown')) {
+      statusSpan.innerHTML = "⚠️ Iltimos, .md yoki .markdown fayl tanlang!";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const content = e.target.result;
+      await setMarkdownAndRender(content, `📁 ${file.name} yuklandi`);
+    };
+    reader.onerror = () => {
+      statusSpan.innerHTML = "❌ Faylni o‘qishda xatolik";
+    };
+    reader.readAsText(file, "UTF-8");
+  }
+
+  fileInput.addEventListener('change', (event) => {
+    if (event.target.files && event.target.files[0]) {
+      loadMarkdownFromFile(event.target.files[0]);
+    }
+  });
+
+  // ------------------------------
+  // NAMUNA: To'liq ER diagramma + jadvalli markdown (Siz bergan diagramma)
+  // ------------------------------
+  const DEMO_WITH_ER_DIAGRAM = `# 📊 Ma'lumotlar bazasi ER diagrammasi
+
+Quyida **Mermaid** yordamida chizilgan **ER diagramma** (Entity-Relationship) keltirilgan. Bu sizning so'rovingizdagi to'liq sxema:
+
+\`\`\`mermaid
+erDiagram
+    User ||--o{ Result : "has many"
+    User ||--o| UserSession : "has one"
+    Result ||--o{ TestSheet : "contains"
+    Test ||--o{ Variant : "has many"
+    Test ||--o{ TestSheet : "referenced in"
+    Test }o--|| Ticket : "belongs to"
+    Test }o--o| Theme : "optionally belongs to"
+    Test }o--o| Variant : "correct_answer"
+    TestSheet }o--o| Variant : "current_answer"
+    
+    User {
+        int id PK
+        string username UK
+        string password
+        string full_name
+        string role "ADMIN | STUDENT"
+        boolean ruxsat "True/False"
+        string photo_url "nullable"
+        datetime activated_at
+        boolean is_staff
+        boolean is_superuser
+        boolean is_active
+        datetime date_joined
+        datetime last_login
+    }
+    
+    Theme {
+        int id PK
+        string name
+    }
+    
+    Ticket {
+        int id PK
+        string name
+    }
+    
+    Test {
+        int id PK
+        text value
+        int correct_answer_id FK "nullable"
+        image image "nullable"
+        boolean active "default: False"
+        int theme_id FK "nullable"
+        int ticket_id FK
+        datetime created_at
+    }
+    
+    Variant {
+        int id PK
+        text value
+        int test_id FK
+        datetime created_at
+    }
+    
+    Result {
+        int id PK
+        int user_id FK
+        text description
+        int test_length
+        int true_answers "default: 0"
+        int incorrect_answers "default: 0"
+        string test_type "THEME|EXAM|TICKET|SETTEST"
+        boolean finished "default: False"
+        datetime start_time
+        datetime end_time "nullable"
+    }
+    
+    TestSheet {
+        int id PK
+        int result_id FK
+        int test_id FK
+        json variant_orders "nullable"
+        int current_answer_id FK "nullable"
+        boolean selected "default: False"
+        boolean successful "nullable"
+        datetime created_at
+    }
+    
+    UserSession {
+        int id PK
+        int user_id FK "unique"
+        uuid token UK
+        string device_info "nullable"
+        string ip_address "nullable"
+        datetime created_at
+        datetime updated_at
+    }
+    
+    Data {
+        int id PK
+        string key UK
+        string value
+    }
+\`\`\`
+
+## 📋 Jadvallar ko'rinishi (namuna)
+
+ER diagrammada ko'rsatilgan **User** jadvali misoli:
+
+| Field           | Type      | Constraint           | Description               |
+|----------------|-----------|----------------------|---------------------------|
+| id             | int       | PRIMARY KEY          | Unikal identifikator      |
+| username       | string    | UNIQUE, NOT NULL     | Foydalanuvchi nomi        |
+| password       | string    | NOT NULL             | Parol (hashlangan)        |
+| full_name      | string    |                      | To'liq ismi               |
+| role           | string    | CHECK (ADMIN/STUDENT) | Roli                     |
+| is_active      | boolean   | default: true        | Aktivligi                 |
+| date_joined    | datetime  | auto_now_add         | Ro'yxatdan o'tgan vaqt    |
+
+## 🧩 Aloqalar tahlili
+
+- **User** va **Result** orasida *one-to-many* aloqa (bir foydalanuvchi ko'plab natijalarga ega)
+- **Test** va **Variant** orasida *one-to-many* (bitta testda bir necha variantlar)
+- **Test** va **Ticket** (ko'p-to-bir): har bir test bitta chiptaga tegishli
+- **TestSheet** orqali **Result** va **Test** bog'lanadi (many-to-many)
+
+## 📌 Mermaid diagramma xususiyatlari
+
+Ushbu **ER diagramma** to'liq qo'llab-quvvatlanadi:
+- Entity (jadval) nomlari va atributlari
+- Kardinalite belgilari: \`||--o{\`, \`}o--||\`
+- Kompozit va oddiy foreign keylar
+- Maydon turlari va izohlar
+
+> **Eslatma:** Yuqoridagi diagramma to'liq interaktiv emas, lekin GitHub'da bo'lgani kabi Mermaid render qilingan. Siz o'zingizning .md faylingizda istalgan **mermaid** bloklardan foydalanishingiz mumkin (flowchart, sequenceDiagram, classDiagram va boshqalar).
+
+## 🔧 Boshqa diagramma misoli (Flowchart)
+
+\`\`\`mermaid
+flowchart TD
+    A[Foydalanuvchi tizimga kiradi] --> B{Roli?}
+    B -->|ADMIN| C[Admin paneli]
+    B -->|STUDENT| D[Test olish sahifasi]
+    D --> E{Test yakunlandimi?}
+    E -->|Ha| F[Natijalarni saqlash]
+    E -->|Yo'q| D
+    F --> G[Result jadvaliga yozish]
+    G --> H[TestSheet yozuvlari]
+\`\`\`
+
+---
+
+✨ Endi siz o'zingizning **ER diagramma** va boshqa mermaid diagrammalaringizni yuklab, ularni vizual ko'rishingiz va Word hujjatiga eksport qilishingiz mumkin.
+`;
+
+  // ------------------------------
+  // Word export (diagramma bilan birga)
+  // ------------------------------
+  async function exportToWord() {
+    if (!currentMarkdown || currentMarkdown.trim() === "") {
+      statusSpan.innerHTML = "⚠️ Hech qanday markdown mavjud emas! Avval .md yuklang yoki namuna yuklang.";
+      return;
+    }
+
+    statusSpan.innerHTML = "⏳ Word hujjati tayyorlanmoqda (diagrammalar render qilinadi)...";
+    
+    // Vaqtinchalik div ichida markdownni render qilib, to'liq HTML olish (diagrammalar bilan)
+    const tempDiv = document.createElement('div');
+    tempDiv.style.display = 'none';
+    document.body.appendChild(tempDiv);
+    
+    try {
+      // Markdownni HTML ga o'tkazish (mermaid bilan)
+      const rawHtml = marked.parse(currentMarkdown, { async: false });
+      tempDiv.innerHTML = rawHtml;
+      
+      // Mermaid bloklarini aylantirish
+      const mermaidCodeBlocks = tempDiv.querySelectorAll('pre code.language-mermaid');
+      for (const codeBlock of mermaidCodeBlocks) {
+        const pre = codeBlock.parentElement;
+        const mermaidCode = codeBlock.textContent;
+        const mermaidDiv = document.createElement('div');
+        mermaidDiv.className = 'mermaid';
+        mermaidDiv.textContent = mermaidCode;
+        if (pre && pre.parentNode) {
+          pre.parentNode.replaceChild(mermaidDiv, pre);
+        }
+      }
+      
+      // Barcha mermaid divlarini render qilish (async)
+      const mermaidDivs = tempDiv.querySelectorAll('.mermaid');
+      for (let i = 0; i < mermaidDivs.length; i++) {
+        const el = mermaidDivs[i];
+        const code = el.textContent;
+        try {
+          const { svg } = await mermaid.render(`word-export-${Date.now()}-${i}`, code);
+          el.innerHTML = svg;
+        } catch (err) {
+          el.innerHTML = `<div style="color: red; padding: 8px;">Diagramma render xatosi: ${err.message}</div>`;
+        }
+      }
+      
+      // Highlight kod bloklari
+      tempDiv.querySelectorAll('pre code').forEach(block => {
+        hljs.highlightElement(block);
+      });
+      
+      const renderedHtmlContent = tempDiv.innerHTML;
+      
+      // Word uchun CSS
+      const wordStyles = `
+        <style>
+          body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            color: #1f2328;
+            background: white;
+            padding: 2rem;
+            margin: 0 auto;
+            max-width: 1200px;
+          }
+          h1, h2 { border-bottom: 1px solid #d0d7de; padding-bottom: 0.3em; }
+          pre {
+            background-color: #f6f8fa;
+            border-radius: 6px;
+            padding: 16px;
+            overflow-x: auto;
+          }
+          code { background-color: rgba(175,184,193,0.2); padding: 0.2em 0.4em; border-radius: 6px; }
+          pre code { background: none; padding: 0; }
+          blockquote { border-left: 4px solid #d0d7de; padding-left: 1em; color: #57606a; }
+          table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+          th, td { border: 1px solid #d0d7de; padding: 8px 13px; text-align: left; }
+          th { background-color: #f6f8fa; }
+          .mermaid { background: #ffffff; padding: 1rem; margin: 1rem 0; text-align: center; border: 1px solid #e1e4e8; border-radius: 8px; }
+          .mermaid svg { max-width: 100%; height: auto; }
+          img { max-width: 100%; }
+        </style>
+      `;
+      
+      const fullDocHtml = `<!DOCTYPE html>
+      <html>
+      <head><meta charset="UTF-8"><title>Markdown Export with ER Diagram</title>${wordStyles}</head>
+      <body>
+        <div class="markdown-body-word">
+          ${renderedHtmlContent}
+        </div>
+        <p style="text-align: center; margin-top: 40px; color: #6c757d; font-size: 12px;">Eksport vaqti: ${new Date().toLocaleString()}</p>
+      </body>
+      </html>`;
+      
+      const blob = new Blob([fullDocHtml], { type: 'application/msword' });
+      const fileName = `ER_Diagram_Export_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.docx`;
+      saveAs(blob, fileName);
+      statusSpan.innerHTML = `✅ Word hujjati yuklab olindi (diagramma bilan)`;
+    } catch (err) {
+      console.error("Export xatosi:", err);
+      statusSpan.innerHTML = `❌ Eksport xatosi: ${err.message}`;
+    } finally {
+      document.body.removeChild(tempDiv);
+      setTimeout(() => {
+        if (statusSpan.innerHTML.includes("yuklab olindi")) {
+          statusSpan.innerHTML = `📄 Eksport tugadi | Diagramma muvaffaqiyatli`;
+        }
+      }, 3000);
+    }
+  }
+
+  // ------------------------------
+  // Demo tiklash
+  // ------------------------------
+  async function loadDemo() {
+    await setMarkdownAndRender(DEMO_WITH_ER_DIAGRAM, "ER diagramma + jadvalli namuna");
+    fileInput.value = '';
+  }
+
+  // ------------------------------
+  // Drag & drop qo'llab-quvvatlash
+  // ------------------------------
+  const appContainer = document.querySelector('.app-container');
+  appContainer.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    appContainer.style.opacity = '0.95';
+  });
+  appContainer.addEventListener('dragleave', () => {
+    appContainer.style.opacity = '1';
+  });
+  appContainer.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    appContainer.style.opacity = '1';
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      if (file.name.endsWith('.md') || file.name.endsWith('.markdown')) {
+        loadMarkdownFromFile(file);
+      } else {
+        statusSpan.innerHTML = "❌ Faqat .md yoki .markdown fayllarni tashlang!";
+      }
+    }
+  });
+
+  // ------------------------------
+  // Event listenerlar
+  // ------------------------------
+  exportBtn.addEventListener('click', exportToWord);
+  resetBtn.addEventListener('click', loadDemo);
+  
+  // Boshlang'ich yuklash
+  loadDemo();
+</script>
+</body>
+</html>
